@@ -17,13 +17,13 @@ module Eff =
   let inline marker<'a> = Unchecked.defaultof<EffectTypeMarker<'a>>
 
   /// <summary>Access to handler instance</summary>
-  let inline capture (f: ^h -> Eff<'a, ^h>) = Eff(fun h -> f h |> apply h)
+  let inline capture ([<InlineIfLambda>] f: ^h -> Eff<'a, ^h>) = Eff(fun h -> f h |> apply h)
 
   // let inline pure'(x: 'a): Eff<'b, ^h> = Eff(fun _ -> (^h: (static member Handle:'a->'b)x))
   let inline pure' (x: 'a) : Eff<'a, ^h> = Eff(fun _ -> x)
 
   let inline bind
-    (f: 'a -> Eff<'b, ^g>)
+    ([<InlineIfLambda>] f: 'a -> Eff<'b, ^g>)
     (e: ^ea)
     : Eff<'c, ^h> when ^ea: (static member Effect: ^ea -> EffectTypeMarker<'a>) =
     ((^h or ^g or ^ea): (static member Handle: _ * _ -> _) e, f)
@@ -42,15 +42,14 @@ module Eff =
 
   /// <summary>Handle effect with given handler</summary>
   let inline handle (handler: ^h) (eff: ^ea) : 'b =
-    let inline valueHandle x =
-      (^h: (static member Value: _ * _ -> _) handler, x)
-
-    bind (valueHandle >> pure') eff |> apply handler
+    bind (fun x -> pure' ((^h: (static member Value: _ * _ -> _) handler, x))) eff
+    |> apply handler
 
 type Eff<'a, 'h> with
 
   static member Effect(_: Eff<'t, _>) = Eff.marker<'t>
-  static member inline Handle(Eff e: Eff<'b, ^g>, f: 'b -> Eff<'c, ^g>) : Eff<'c, ^g> = Eff.capture (e >> f)
+  static member inline Handle(Eff e: Eff<'b, ^g>, [<InlineIfLambda>] f: 'b -> Eff<'c, ^g>) : Eff<'c, ^g> =
+    Eff(fun h -> f (e h) |> (fun (Eff g) -> g h))
 
 
 [<AutoOpen>]
@@ -58,13 +57,13 @@ module Builder =
   type EffBuilder() =
     member inline __.Return(x) = Eff.pure' x
 
-    member inline __.Bind(e, f) = Eff.bind f e
+    member inline __.Bind(e, [<InlineIfLambda>] f) = Eff.bind f e
 
     member inline __.ReturnFrom(e) = Eff.bind Eff.pure' e
 
     member inline __.Zero() = Eff.pure' ()
 
-    member inline __.Delay f = f ()
+    member inline __.Delay([<InlineIfLambda>] f) = f ()
 
     member inline __.Combine(a, b) = Eff.bind (fun () -> b) a
 
