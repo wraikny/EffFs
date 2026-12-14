@@ -20,7 +20,7 @@ type StateEnterEffect< ^s, 'o when ^s: (static member StateOut: ^s -> EffectType
 let inline handle
   (StateEnterEffect.StateEnterEffect(s: ^s), k: 'o -> Eff<'os, ^h>)
   : Eff< ^state, ^h > when ^state: (static member StateEnter: ^s * ('o -> 'os) -> ^state) =
-  Eff.capture (fun h -> s |> callStateEnter (k >> Eff.handle h) |> Eff.pure')
+  Eff.capture (fun h -> s |> callStateEnter (fun x -> Eff.handle h (k x)) |> Eff.pure')
 
 
 [<Struct; NoEquality; NoComparison>]
