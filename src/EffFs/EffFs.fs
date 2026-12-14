@@ -48,6 +48,7 @@ module Eff =
 type Eff<'a, 'h> with
 
   static member Effect(_: Eff<'t, _>) = Eff.marker<'t>
+
   static member inline Handle(Eff e: Eff<'b, ^g>, [<InlineIfLambda>] f: 'b -> Eff<'c, ^g>) : Eff<'c, ^g> =
     Eff(fun h -> f (e h) |> (fun (Eff g) -> g h))
 
