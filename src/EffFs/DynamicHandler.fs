@@ -64,7 +64,7 @@ type DynamicHandlerBuilder =
   member inline __.AddHandle
     ((vh, d: (Type * obj) list), f: ^e -> 'a)
     : _ when 'e: (static member Effect: 'e -> EffectTypeMarker<'a>) =
-    let h: obj -> 'a = unbox< ^e> >> f
+    let h: obj -> 'a = fun x -> f (unbox< ^e> x)
     (vh, (typeof<'e>, box h) :: d)
 
   [<CustomOperationAttribute("handle")>]
