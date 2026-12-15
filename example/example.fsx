@@ -13,8 +13,7 @@ type Logging =
 
   static member Effect(_) = Eff.marker<unit>
 
-let logfn fmt =
-  Printf.kprintf (sprintf "%s" >> Logging) fmt
+let logfn fmt = Printf.kprintf Logging fmt
 
 let inline hoge () : Eff<_, _> =
   eff {
@@ -45,9 +44,9 @@ type Handler1 =
   struct
     static member inline Value(_, x) = x
 
-    static member inline Handle(RandomInt a, k) = rand.Next(a) |> k
+    static member inline Handle(RandomInt a, [<InlineIfLambda>] k) = rand.Next(a) |> k
 
-    static member inline Handle(Logging a, k) =
+    static member inline Handle(Logging a, [<InlineIfLambda>] k) =
       printfn "%A" a
       k ()
   end
@@ -60,14 +59,14 @@ type Handler2 =
     printfn "ValueHandler invoked"
     x
 
-  static member inline Handle(RandomInt a, k) =
+  static member inline Handle(RandomInt a, [<InlineIfLambda>] k) =
     // capture the handler
     Eff.capture
     <| fun h ->
       printfn "[%s]: RandomInt(%d)" h.name a
       rand.Next(a) |> k
 
-  static member inline Handle(Logging a, k) =
+  static member inline Handle(Logging a, [<InlineIfLambda>] k) =
     // capture the handler
     Eff.capture
     <| fun h ->

@@ -28,15 +28,15 @@ module Eff =
     : Eff<'c, ^h> when ^ea: (static member Effect: ^ea -> EffectTypeMarker<'a>) =
     ((^h or ^g or ^ea): (static member Handle: _ * _ -> _) e, f)
 
-  let inline flatten (e: ^eea) : Eff<'b, ^h> = bind id e
+  let inline flatten (e: ^eea) : Eff<'b, ^h> = bind (fun x -> x) e
 
-  let inline map f e = bind (fun x -> Eff(fun _ -> f x)) e
+  let inline map ([<InlineIfLambda>] f) e = bind (fun x -> Eff(fun _ -> f x)) e
 
   [<EditorBrowsable(EditorBrowsableState.Never)>]
   type Recursive<'a, 'b, 'h> = delegate of Recursive<'a, 'b, 'h> -> ('a -> Eff<'b, 'h>)
 
   /// <summary>Z Combinator to define recursive function</summary>
-  let inline fix f =
+  let inline fix ([<InlineIfLambda>] f) =
     Recursive(fun g -> f (fun x -> g.Invoke g x))
     |> (fun (r: Recursive<_, _, _>) -> r.Invoke r)
 
@@ -60,7 +60,7 @@ module Builder =
 
     member inline __.Bind(e, [<InlineIfLambda>] f) = Eff.bind f e
 
-    member inline __.ReturnFrom(e) = Eff.bind Eff.pure' e
+    member inline __.ReturnFrom(e) = Eff.bind (fun x -> Eff.pure' x) e
 
     member inline __.Zero() = Eff.pure' ()
 
