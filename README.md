@@ -37,10 +37,10 @@ let rand = System.Random()
 type Handler = Handler with
   static member inline Value(_, x) = x
 
-  static member inline Handle(RandomInt a, k) =
+  static member inline Handle(RandomInt a, [<InlineIfLambda>] k) =
     rand.Next(a) |> k
 
-  static member inline Handle(Logging s, k) =
+  static member inline Handle(Logging s, [<InlineIfLambda>] k) =
     printfn "[Log] %s" s; k()
 
 foo()
